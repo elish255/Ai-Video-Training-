@@ -19,7 +19,7 @@ Jaza `.env.local` kwa taarifa za Supabase na DaliPay. Usipandishe `.env.local` G
 
 ## 3. DaliPay (bila webhook)
 Weka environment variables hizi kwenye Vercel Project Settings > Environment Variables:
-- `DALIPAY_BASE_URL`: API base URL sahihi uliyopewa na DaliPay, kwa mfano host ya API inayoishia `/api/v1`.
+- `DALIPAY_BASE_URL`: Base URL ya gateway yako ya mfanyabiashara uliyopewa na DaliPay, ikiishia `/api/v1`. **Usitumie** `https://dalipay.co.tz/documentation`; hiyo ni tovuti ya nyaraka tu. Nyaraka za umma hazionyeshi host halisi ya gateway yako.
 - `DALIPAY_PUBLIC_KEY`
 - `DALIPAY_SECRET_KEY`
 
@@ -54,3 +54,32 @@ Fungua `http://localhost:3000`.
 
 ## Hali ya project
 Huu ni mwanzo wa mfumo (starter), si mfumo uliothibitishwa kuwa tayari kwa production. Unahitaji kuweka credentials zako, kuthibitisha DaliPay API details, kujaribu malipo ya test, kuweka WhatsApp group links na kukamilisha admin dashboard kabla ya uzinduzi.
+
+## Mabadiliko ya mfumo wa usajili na admin
+- Mtumiaji anafungua akaunti kwa **Majina Kamili, Email na Password** pekee. Vifurushi vinaonekana baada ya kuingia.
+- Baada ya kuchagua kifurushi, mtumiaji huweka namba ya simu na kuchagua mtandao kisha kubonyeza **LIPA SASA**.
+- Majina ya jedwali yametenganishwa kwa kiambishi `avt_` (kwa mfano `avt_profiles`, `avt_packages`, `avt_payments`) ili yasigongane na tables za website nyingine ndani ya Supabase project moja.
+- Admin anaweza kuongeza/kufuta video zinazoonekana kwenye eneo la video la ukurasa wa mwanzo na kubadilisha namba ya WhatsApp ya huduma kwa wateja kwenye `/admin`.
+- Baada ya kuunda akaunti ya admin, mpe role kwa SQL (badilisha email):
+```sql
+update public.avt_profiles set role='admin'
+where id=(select id from auth.users where email='ADMIN_EMAIL_YAKO');
+```
+- Admin Panel inalinda mabadiliko kwa kuthibitisha role upande wa server. Usimpe mtu mwingine service role key.
+
+## DaliPay - environment variables
+Weka `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DALIPAY_BASE_URL`, `DALIPAY_PUBLIC_KEY`, `DALIPAY_SECRET_KEY`, na `NEXT_PUBLIC_SITE_URL` kwenye Vercel. Usitumie `NEXT_PUBLIC_` kwa secret key. Msimbo uliopo unatarajia `POST /collections` na `GET /collections/{uuid}/status`, headers `X-Public-Key` na `X-Secret-Key`, na JSON response yenye `success` na `data.uuid/status`. Thibitisha format hii dhidi ya nyaraka/credentials za DaliPay ulizopewa kabla ya kuweka live; API docs au test credentials hazipo ndani ya ZIP, kwa hiyo integration haiwezi kuitwa imethibitishwa live kwa ukaguzi wa code pekee.
+
+- Video zinaweza kupakiwa moja kwa moja kwenye bucket ya Supabase Storage `avt-training-videos`; SQL hutengeneza bucket na kuruhusu upload kwa akaunti zenye role ya admin pekee.
+
+
+## DaliPay configuration
+
+Set `DALIPAY_BASE_URL` to the complete Collections endpoint:
+`https://app.dalipay.co.tz/api/v1/collections`.
+
+The server sends new collections with `POST` to that URL and checks status with
+`GET https://app.dalipay.co.tz/api/v1/collections/{uuid}/status`.
+Keep `DALIPAY_PUBLIC_KEY` and `DALIPAY_SECRET_KEY` server-side only; never expose
+them through `NEXT_PUBLIC_*` variables or browser code. This integration uses
+status polling and does not require a webhook.

@@ -21,11 +21,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Taarifa ulizoingiza si sahihi." }, { status: 400 });
     }
 
-    const { data: pkg, error: packageError } = await adminDb.from("packages").select("id,name,price_tzs,is_active").eq("id", packageId).eq("is_active", true).single();
+    const { data: pkg, error: packageError } = await adminDb.from("avt_packages").select("id,name,price_tzs,is_active").eq("id", packageId).eq("is_active", true).single();
     if (packageError || !pkg) return NextResponse.json({ error: "Kifurushi hakipatikani." }, { status: 404 });
 
-    const externalId = `AVT${Date.now().toString(36)}${randomUUID().slice(0,5)}`.slice(0,30).toUpperCase();
-    const { data: payment, error: insertError } = await adminDb.from("payments").insert({
+    const externalId = `INV-${Date.now().toString(36)}-${randomUUID().slice(0,8)}`.slice(0,30).toUpperCase();
+    const { data: payment, error: insertError } = await adminDb.from("avt_payments").insert({
       user_id: user.id, package_id: pkg.id, amount_tzs: pkg.price_tzs, phone, provider,
       external_id: externalId, status: "initiating"
     }).select("id").single();
@@ -33,10 +33,10 @@ export async function POST(req: NextRequest) {
 
     try {
       const collection = await createCollection({ account_number: phone, amount: pkg.price_tzs, provider, external_id: externalId, customer_name: customerName });
-      await adminDb.from("payments").update({ status: "processing", dalipay_uuid: collection.uuid, dalipay_reference: collection.reference }).eq("id", payment.id);
+      await adminDb.from("avt_payments").update({ status: "processing", dalipay_uuid: collection.uuid, dalipay_reference: collection.reference }).eq("id", payment.id);
       return NextResponse.json({ paymentId: payment.id, status: "processing" });
     } catch (gatewayError) {
-      await adminDb.from("payments").update({ status: "failed", failure_reason: gatewayError instanceof Error ? gatewayError.message : "Gateway error" }).eq("id", payment.id);
+      await adminDb.from("avt_payments").update({ status: "failed", failure_reason: gatewayError instanceof Error ? gatewayError.message : "Gateway error" }).eq("id", payment.id);
       throw gatewayError;
     }
   } catch (e) {
