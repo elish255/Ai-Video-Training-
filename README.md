@@ -83,3 +83,20 @@ The server sends new collections with `POST` to that URL and checks status with
 Keep `DALIPAY_PUBLIC_KEY` and `DALIPAY_SECRET_KEY` server-side only; never expose
 them through `NEXT_PUBLIC_*` variables or browser code. This integration uses
 status polling and does not require a webhook.
+
+
+## WhatsApp channel ya wanafunzi
+
+Baada ya malipo kuthibitishwa na subscription kuwa active, dashboard inaonyesha
+kitufe cha kujiunga na WhatsApp Channel:
+https://whatsapp.com/channel/0029Vb9jxkhFsn0WZkhseu0P
+
+Kitufe cha pili kwenye hero ya ukurasa wa mwanzo kimebadilishwa kutoka
+"Jifunze zaidi" kuwa "ANZIA HAPA" na kinaelekeza kwenye sehemu ya mafunzo.
+
+
+### ANZIA HAPA button behavior
+
+The ANZIA HAPA button checks the current signed-in user state:
+- Visitors who are not signed in are taken to the registration/login section (`#jiunge`).
+- Signed-in users are taken to the package selection section (`#packages`).
