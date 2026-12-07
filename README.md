@@ -100,3 +100,14 @@ Kitufe cha pili kwenye hero ya ukurasa wa mwanzo kimebadilishwa kutoka
 The ANZIA HAPA button checks the current signed-in user state:
 - Visitors who are not signed in are taken to the registration/login section (`#jiunge`).
 - Signed-in users are taken to the package selection section (`#packages`).
+
+
+## Admin: wanafunzi, notifications na SMS
+
+- Admin panel sasa ina makundi: Not active, TSh 15,000, TSh 30,000 na TSh 50,000. Kundi la malipo linategemea malipo ya mwisho yaliyothibitishwa (`avt_payments.status = success`).
+- Admin anaweza kutuma notification kwa akaunti moja au kwa wote.
+- Admin anaweza kutuma SMS kwa akaunti moja au wote kupitia SpringTech. `[username]` hubadilishwa kuwa jina la mtumiaji; kwa kuwa fomu ya usajili haikusanyi username tofauti, mfumo hutumia username ya metadata ikipatikana, vinginevyo sehemu ya email kabla ya `@`.
+- Sender ID iliyowekwa kwenye mfano wa mazingira ni `SMART EARN`. Hakikisha SpringTech imeidhinisha sender ID hiyo kwenye akaunti yako.
+- SMS hutumwa kwa namba ya simu ya profile, au namba ya malipo ya mwisho. Watumiaji ambao hawajawahi kuweka namba ya simu hawataweza kupokea SMS mpaka namba yao ipatikane.
+- Weka `SPRINGTECH_API_KEY`, `SPRINGTECH_API_SECRET`, `SPRINGTECH_SENDER_ID=SMART EARN` na `SPRINGTECH_DELIVERY_REPORT_URL` kwenye Vercel Environment Variables. Usitumie `NEXT_PUBLIC_` kwa siri za SpringTech.
+- Run `supabase/admin_messaging_migration.sql` kwenye Supabase SQL Editor. Tables zote mpya/zinazotumika za mradi huu zina prefix `avt_`; hakuna Moxera tables zinazoguswa.

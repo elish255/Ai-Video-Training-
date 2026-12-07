@@ -1,4 +1,0 @@
-import { NextRequest,NextResponse } from "next/server";
-import { adminDb } from "@/lib/supabase/admin";
-import { requireAdmin } from "@/lib/supabase/require-admin";
-export async function PUT(req:NextRequest){const auth=await requireAdmin();if(auth.error)return auth.error;try{const b=await req.json();const phone=String(b.customer_whatsapp||"").replace(/\D/g,"");if(phone&&!/^255\d{9}$/.test(phone))return NextResponse.json({error:"Tumia namba ya WhatsApp ya Tanzania kwa muundo 255XXXXXXXXX."},{status:400});const {error}=await adminDb.from("avt_site_settings").upsert({id:1,customer_whatsapp:phone,updated_at:new Date().toISOString()});if(error)throw error;return NextResponse.json({ok:true});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Imeshindikana kuhifadhi namba."},{status:500});}}
