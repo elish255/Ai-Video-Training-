@@ -13,9 +13,11 @@ Jaza `.env.local` kwa taarifa za Supabase na DaliPay. Usipandishe `.env.local` G
 ## 2. Supabase
 1. Tengeneza Supabase project.
 2. Fungua SQL Editor na uendeshe `supabase/schema.sql`.
-3. Kwenye Authentication > Providers > Email, washa Email.
-4. Kwa majaribio unaweza kuzima email confirmation. Kwa production weka SMTP na email confirmation.
-5. Baada ya deployment, ongeza domain ya Vercel kwenye Authentication > URL Configuration.
+3. Kwenye Authentication > Providers > Phone, washa Phone provider.
+4. Zima Confirm phone ikiwa unataka akaunti ifunguke mara moja na SMS ya karibu itumwe baada ya usajili. Hakikisha unaelewa kuwa namba hazitathibitishwa na OTP wakati wa usajili.
+5. Hakikisha SMS provider ya Supabase imewekwa ikiwa unawasha uthibitisho wa simu; mfumo huu wa sasa hautekelezi hatua ya kuingiza OTP.
+6. Ikiwa mradi tayari una database, endesha `supabase/phone_signup_east_africa_migration.sql` kabla ya deploy.
+7. Baada ya deployment, ongeza domain ya Vercel kwenye Authentication > URL Configuration.
 
 ## 3. DaliPay (bila webhook)
 Weka environment variables hizi kwenye Vercel Project Settings > Environment Variables:
@@ -48,7 +50,7 @@ Fungua `http://localhost:3000`.
 - Badilisha bei na maelezo ya packages kwenye Supabase `packages` table.
 - Weka `training_groups` row kwa kila package pamoja na WhatsApp invite link. Usiiweke link ya group moja kwa moja kwenye frontend.
 - Ongeza admin dashboard na role checks za server kabla ya kuruhusu wafanyakazi kubadilisha packages, bei au group links.
-- Sanidi Supabase Auth email confirmation na password recovery.
+- Sanidi Supabase Phone Auth. Uthibitisho wa simu lazima uzimwe ili signup itoe session mara moja; vinginevyo ongeza mtiririko wa OTP kabla ya uzinduzi.
 - WhatsApp group link inaoneshwa kwenye dashboard baada ya server kuthibitisha kuwa mwanafunzi ana subscription hai.
 - Ongeza rate limiting na request logging kwenye payment endpoints.
 
@@ -56,14 +58,14 @@ Fungua `http://localhost:3000`.
 Huu ni mwanzo wa mfumo (starter), si mfumo uliothibitishwa kuwa tayari kwa production. Unahitaji kuweka credentials zako, kuthibitisha DaliPay API details, kujaribu malipo ya test, kuweka WhatsApp group links na kukamilisha admin dashboard kabla ya uzinduzi.
 
 ## Mabadiliko ya mfumo wa usajili na admin
-- Mtumiaji anafungua akaunti kwa **Majina Kamili, Namba ya Simu, Email na Password**. Namba huhifadhiwa kwenye metadata ya Supabase na `avt_profiles`; baada ya signup yenye session, mfumo hutuma SMS ya karibu kupitia SpringTech. Vifurushi vinaonekana baada ya kuingia.
+- Mtumiaji anafungua akaunti kwa **Majina Kamili, Nchi ya Afrika Mashariki, Namba ya Simu na Password**. Supabase Phone Auth hutumia namba ya kimataifa (+country code) kuingia; namba na nchi huhifadhiwa kwenye metadata na `avt_profiles`. Baada ya signup yenye session, mfumo hutuma SMS ya karibu kupitia SpringTech. Nchi zilizowekwa: Burundi, DRC, Kenya, Rwanda, Somalia, South Sudan, Tanzania na Uganda. Uwezo wa kutuma SMS kwa nchi zote unategemea coverage ya kimataifa ya akaunti yako ya SpringTech; thibitisha coverage na sender ID kabla ya uzinduzi. Malipo ya DaliPay kwenye code hii bado yameelekezwa kwa namba/mitandao inayokubaliwa na gateway husika.
 - Baada ya kuchagua kifurushi, mtumiaji huweka namba ya simu na kuchagua mtandao kisha kubonyeza **LIPA SASA**.
 - Majina ya jedwali yametenganishwa kwa kiambishi `avt_` (kwa mfano `avt_profiles`, `avt_packages`, `avt_payments`) ili yasigongane na tables za website nyingine ndani ya Supabase project moja.
 - Admin anaweza kuongeza/kufuta video zinazoonekana kwenye eneo la video la ukurasa wa mwanzo na kubadilisha namba ya WhatsApp ya huduma kwa wateja kwenye `/admin`.
-- Baada ya kuunda akaunti ya admin, mpe role kwa SQL (badilisha email):
+- Baada ya kuunda akaunti ya admin, mpe role kwa SQL (badilisha namba ya simu):
 ```sql
 update public.avt_profiles set role='admin'
-where id=(select id from auth.users where email='ADMIN_EMAIL_YAKO');
+where phone = '2557XXXXXXXX';
 ```
 - Admin Panel inalinda mabadiliko kwa kuthibitisha role upande wa server. Usimpe mtu mwingine service role key.
 
@@ -106,7 +108,7 @@ The ANZIA HAPA button checks the current signed-in user state:
 
 - Admin panel sasa ina makundi: Not active, TSh 15,000, TSh 30,000 na TSh 50,000. Kundi la malipo linategemea malipo ya mwisho yaliyothibitishwa (`avt_payments.status = success`).
 - Admin anaweza kutuma notification kwa akaunti moja au kwa wote.
-- Admin anaweza kutuma SMS kwa akaunti moja au wote kupitia SpringTech. `[username]` hubadilishwa kuwa jina la mtumiaji; kwa kuwa fomu ya usajili haikusanyi username tofauti, mfumo hutumia username ya metadata ikipatikana, vinginevyo sehemu ya email kabla ya `@`.
+- Admin anaweza kutuma SMS kwa akaunti moja au wote kupitia SpringTech. `[username]` hubadilishwa kuwa jina la mtumiaji; mfumo hutumia namba ya simu kama username ya msingi ikiwa metadata haipo.
 - Sender ID iliyowekwa kwenye mfano wa mazingira ni `SMART EARN`. Hakikisha SpringTech imeidhinisha sender ID hiyo kwenye akaunti yako.
 - SMS hutumwa kwa namba ya simu ya profile, au namba ya malipo ya mwisho. Watumiaji ambao hawajawahi kuweka namba ya simu hawataweza kupokea SMS mpaka namba yao ipatikane.
 - Weka `SPRINGTECH_API_KEY`, `SPRINGTECH_API_SECRET`, `SPRINGTECH_SENDER_ID=SMART EARN` na `SPRINGTECH_DELIVERY_REPORT_URL` kwenye Vercel Environment Variables. Usitumie `NEXT_PUBLIC_` kwa siri za SpringTech.
@@ -126,18 +128,12 @@ notification; the server verifies the user and deletes that notification from
 
 New registrations collect a mobile number, save it in Supabase signup metadata and `avt_profiles`, then trigger a one-time welcome SMS
 through the existing SpringTech server integration, using sender ID `SMART EARN`.
-The SMS uses the authenticated account's username (email prefix by default):
+The SMS uses the authenticated account's username (phone number by default):
 
 "Habari [username], karibu AI Video Training. Tembelea akaunti yako chagua
 Kifurushi unachotaka na Anza Mafunzo Hapo hapo https://aivideotraining.site/"
 
-Run `supabase/signup_welcome_sms_migration.sql` in Supabase SQL Editor before
-deploying. Existing SpringTech variables are reused:
+Run `supabase/signup_welcome_sms_migration.sql` and `supabase/phone_signup_east_africa_migration.sql` in Supabase SQL Editor before deploying. Existing SpringTech variables are reused:
 `SPRINGTECH_API_KEY`, `SPRINGTECH_API_SECRET`, `SPRINGTECH_SENDER_ID=SMART EARN`,
 and optionally `SPRINGTECH_DELIVERY_REPORT_URL`.
 
-If Supabase email confirmation is enabled and signUp returns no session, the
-welcome SMS cannot be sent in that browser signup step; the user must verify
-their email and sign in before the authenticated welcome-SMS endpoint can run.
-For immediate SMS at registration, disable email confirmation in Supabase Auth
-or implement a trusted server-side auth hook/trigger.
