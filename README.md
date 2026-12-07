@@ -111,3 +111,33 @@ The ANZIA HAPA button checks the current signed-in user state:
 - SMS hutumwa kwa namba ya simu ya profile, au namba ya malipo ya mwisho. Watumiaji ambao hawajawahi kuweka namba ya simu hawataweza kupokea SMS mpaka namba yao ipatikane.
 - Weka `SPRINGTECH_API_KEY`, `SPRINGTECH_API_SECRET`, `SPRINGTECH_SENDER_ID=SMART EARN` na `SPRINGTECH_DELIVERY_REPORT_URL` kwenye Vercel Environment Variables. Usitumie `NEXT_PUBLIC_` kwa siri za SpringTech.
 - Run `supabase/admin_messaging_migration.sql` kwenye Supabase SQL Editor. Tables zote mpya/zinazotumika za mradi huu zina prefix `avt_`; hakuna Moxera tables zinazoguswa.
+
+
+## Student dashboard notifications
+
+Admin notifications are displayed at the top of the student dashboard, before the
+package/subscription cards, using a green banner. Each notification has a
+"NIMESOMA — ONDOA" action. The authenticated user can dismiss only their own
+notification; the server verifies the user and deletes that notification from
+`avt_notifications`. No database migration is required.
+
+
+## Automatic welcome SMS after registration
+
+New registrations now collect a mobile number and trigger a one-time welcome SMS
+through the existing SpringTech server integration, using sender ID `SMART EARN`.
+The SMS uses the authenticated account's username (email prefix by default):
+
+"Habari [username], karibu AI Video Training. Tembelea akaunti yako chagua
+Kifurushi unachotaka na Anza Mafunzo Hapo hapo https://aivideotraining.site/"
+
+Run `supabase/signup_welcome_sms_migration.sql` in Supabase SQL Editor before
+deploying. Existing SpringTech variables are reused:
+`SPRINGTECH_API_KEY`, `SPRINGTECH_API_SECRET`, `SPRINGTECH_SENDER_ID=SMART EARN`,
+and optionally `SPRINGTECH_DELIVERY_REPORT_URL`.
+
+If Supabase email confirmation is enabled and signUp returns no session, the
+welcome SMS cannot be sent in that browser signup step; the user must verify
+their email and sign in before the authenticated welcome-SMS endpoint can run.
+For immediate SMS at registration, disable email confirmation in Supabase Auth
+or implement a trusted server-side auth hook/trigger.
