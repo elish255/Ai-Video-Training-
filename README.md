@@ -56,7 +56,7 @@ Fungua `http://localhost:3000`.
 Huu ni mwanzo wa mfumo (starter), si mfumo uliothibitishwa kuwa tayari kwa production. Unahitaji kuweka credentials zako, kuthibitisha DaliPay API details, kujaribu malipo ya test, kuweka WhatsApp group links na kukamilisha admin dashboard kabla ya uzinduzi.
 
 ## Mabadiliko ya mfumo wa usajili na admin
-- Mtumiaji anafungua akaunti kwa **Majina Kamili, Email na Password** pekee. Vifurushi vinaonekana baada ya kuingia.
+- Mtumiaji anafungua akaunti kwa **Majina Kamili, Namba ya Simu, Email na Password**. Namba huhifadhiwa kwenye metadata ya Supabase na `avt_profiles`; baada ya signup yenye session, mfumo hutuma SMS ya karibu kupitia SpringTech. Vifurushi vinaonekana baada ya kuingia.
 - Baada ya kuchagua kifurushi, mtumiaji huweka namba ya simu na kuchagua mtandao kisha kubonyeza **LIPA SASA**.
 - Majina ya jedwali yametenganishwa kwa kiambishi `avt_` (kwa mfano `avt_profiles`, `avt_packages`, `avt_payments`) ili yasigongane na tables za website nyingine ndani ya Supabase project moja.
 - Admin anaweza kuongeza/kufuta video zinazoonekana kwenye eneo la video la ukurasa wa mwanzo na kubadilisha namba ya WhatsApp ya huduma kwa wateja kwenye `/admin`.
@@ -124,7 +124,7 @@ notification; the server verifies the user and deletes that notification from
 
 ## Automatic welcome SMS after registration
 
-New registrations now collect a mobile number and trigger a one-time welcome SMS
+New registrations collect a mobile number, save it in Supabase signup metadata and `avt_profiles`, then trigger a one-time welcome SMS
 through the existing SpringTech server integration, using sender ID `SMART EARN`.
 The SMS uses the authenticated account's username (email prefix by default):
 
