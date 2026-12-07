@@ -6,8 +6,12 @@ import { sendSpringTechSms } from "@/lib/springtech";
 export const runtime = "nodejs";
 
 function normalizePhone(raw: string) {
-  const p = raw.trim().replace(/[\s().-]/g, "").replace(/^\+/, "").replace(/^00/, "");
-  return /^\d{8,15}$/.test(p) ? p : null;
+  let p = raw.trim().replace(/[\s().-]/g, "");
+  if (p.startsWith("+")) p = p.slice(1);
+  if (p.startsWith("00")) p = p.slice(2);
+  if (p.startsWith("0")) p = `255${p.slice(1)}`;
+  if (/^[67]\d{8}$/.test(p)) p = `255${p}`;
+  return /^255[67]\d{8}$/.test(p) ? p : null;
 }
 
 export async function POST(req: NextRequest) {
@@ -23,12 +27,9 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => ({}));
     const phone = normalizePhone(String(body.phone || ""));
-    const authenticatedPhone = normalizePhone(String(user.phone || ""));
-    if (!phone || !authenticatedPhone || phone !== authenticatedPhone) {
-      return NextResponse.json({ error: "Namba ya SMS lazima ilingane na namba iliyotumika kufungua akaunti." }, { status: 400 });
-    }
+    if (!phone) return NextResponse.json({ error: "Weka namba sahihi ya Tanzania, mfano 07XXXXXXXX." }, { status: 400 });
 
-    const username = String(user.user_metadata?.username || `mwanafunzi-${phone.slice(-4)}`).trim();
+    const username = String(user.user_metadata?.username || user.email?.split("@")[0] || "mwanafunzi").trim();
     const message = `Habari ${username}, karibu AI Video Training. Tembelea akaunti yako chagua Kifurushi unachotaka na Anza Mafunzo Hapo hapo https://aivideotraining.site/`;
 
     // Unique user_id prevents repeated welcome SMS for the same account.

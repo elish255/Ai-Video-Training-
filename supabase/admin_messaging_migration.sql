@@ -1,5 +1,5 @@
 -- AI Video Training admin messaging migration. Safe/additive and isolated to avt_ objects.
--- Signup requests a phone number. SMS uses profile.phone first, then the latest payment phone.
+-- Existing signup does not request a phone number. SMS uses profile.phone first, then the latest payment phone.
 -- Run this file in the Supabase SQL Editor for the AI Video Training project.
 
 create index if not exists avt_payments_user_created_idx on public.avt_payments(user_id, created_at desc);

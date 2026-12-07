@@ -1,6 +1,6 @@
 import { adminDb } from "@/lib/supabase/admin";
 
-export type AdminStudent = { id:string; full_name:string; username:string; phone:string|null; created_at:string; group:"not_active"|"15000"|"30000"|"50000"; paid_amount:number|null; package_name:string|null };
+export type AdminStudent = { id:string; full_name:string; email:string; username:string; phone:string|null; created_at:string; group:"not_active"|"15000"|"30000"|"50000"; paid_amount:number|null; package_name:string|null };
 
 export async function getAdminStudents(): Promise<AdminStudent[]> {
   const [{data:profiles,error:profileError},{data:payments,error:paymentError}] = await Promise.all([
@@ -21,7 +21,7 @@ export async function getAdminStudents(): Promise<AdminStudent[]> {
   const authUsers:any[]=[];
   for(let page=1;page<=10;page++){
     const {data,error}=await adminDb.auth.admin.listUsers({page,perPage:1000});
-    if(error) throw new Error("Imeshindikana kusoma akaunti za watumiaji.");
+    if(error) throw new Error("Imeshindikana kusoma email za watumiaji.");
     authUsers.push(...(data.users||[]));
     if(!data.users || data.users.length<1000) break;
   }
@@ -33,9 +33,9 @@ export async function getAdminStudents(): Promise<AdminStudent[]> {
     const pkg:any=paid?packageMap.get(paid.package_id):null;
     const amount=paid?Number(paid.amount_tzs):null;
     const group=amount===15000?"15000":amount===30000?"30000":amount===50000?"50000":"not_active";
-    const phone=profile.phone||payment?.phone||auth?.phone||null;
+    const email=auth?.email||"";
     const metadataUsername=String(auth?.user_metadata?.username||"").trim();
-    const username=metadataUsername || phone || profile.full_name || "student";
-    return {id:profile.id,full_name:profile.full_name||"",username,phone,created_at:profile.created_at,group,paid_amount:amount,package_name:pkg?.name||null};
+    const username=metadataUsername || (email.includes("@")?email.split("@")[0]:profile.full_name||"student");
+    return {id:profile.id,full_name:profile.full_name||"",email,username,phone:profile.phone||payment?.phone||null,created_at:profile.created_at,group,paid_amount:amount,package_name:pkg?.name||null};
   });
 }

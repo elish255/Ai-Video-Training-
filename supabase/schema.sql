@@ -5,7 +5,6 @@ create table if not exists public.avt_profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null default '',
   phone text,
-  country text not null default 'Tanzania',
   role text not null default 'student' check (role in ('student','admin')),
   created_at timestamptz not null default now()
 );
@@ -71,9 +70,9 @@ create or replace function public.avt_handle_new_user()
 returns trigger language plpgsql security definer set search_path = public
 as $$
 begin
-  insert into public.avt_profiles(id, full_name, phone, country)
-  values (new.id, coalesce(new.raw_user_meta_data->>'full_name',''), new.raw_user_meta_data->>'phone', coalesce(new.raw_user_meta_data->>'country','Tanzania'))
-  on conflict (id) do update set full_name = excluded.full_name, phone = excluded.phone, country = excluded.country;
+  insert into public.avt_profiles(id, full_name, phone)
+  values (new.id, coalesce(new.raw_user_meta_data->>'full_name',''), new.raw_user_meta_data->>'phone')
+  on conflict (id) do update set full_name = excluded.full_name, phone = excluded.phone;
   return new;
 end;
 $$;
@@ -156,7 +155,7 @@ on conflict (slug) do nothing;
 revoke all on function public.avt_finalize_payment(uuid,text) from public, anon, authenticated;
 grant execute on function public.avt_finalize_payment(uuid,text) to service_role;
 -- Admin role must be granted manually to a trusted account after signup:
--- update public.avt_profiles set role = 'admin' where phone = '2557XXXXXXXX';
+-- update public.avt_profiles set role = 'admin' where id = (select id from auth.users where email = 'YOUR_ADMIN_EMAIL');
 -- The service-role key is used only by server-side admin APIs. Never expose it to the browser.
 
 -- Public playback bucket. Uploads are restricted to the server-side service role.
