@@ -32,6 +32,7 @@ create table if not exists public.avt_payments (
   external_id text unique not null,
   dalipay_uuid text unique,
   dalipay_reference text,
+  gateway text not null default 'dalipay' check (gateway in ('dalipay','teenti')),
   status text not null default 'initiating' check (status in ('initiating','processing','success','failed')),
   failure_reason text,
   created_at timestamptz not null default now(),
@@ -124,7 +125,7 @@ create table if not exists public.avt_promo_videos (
  video_url text not null, is_active boolean not null default true, created_at timestamptz not null default now()
 );
 create table if not exists public.avt_site_settings (
- id integer primary key default 1 check (id=1), customer_whatsapp text not null default '', updated_at timestamptz not null default now()
+ id integer primary key default 1 check (id=1), customer_whatsapp text not null default '', payment_provider text not null default 'dalipay' check (payment_provider in ('dalipay','teenti')), updated_at timestamptz not null default now()
 );
 insert into public.avt_site_settings(id,customer_whatsapp) values(1,'') on conflict(id) do nothing;
 alter table public.avt_promo_videos enable row level security;
