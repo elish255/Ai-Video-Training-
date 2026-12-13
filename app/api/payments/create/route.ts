@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { adminDb } from "@/lib/supabase/admin";
 import { createCollection as createDalipayCollection } from "@/lib/dalipay";
-import { TEENTI_NETWORK_BY_PROVIDER, TeentiApiError, createCollection as createTeentiCollection, toTeentiPhone } from "@/lib/teenti";
+import { SplashPayApiError, createMobileMoneyPayment, toSplashPayPhone } from "@/lib/splashpay";
 import { getActivePaymentProvider } from "@/lib/payments";
 import { randomUUID } from "crypto";
 
@@ -27,9 +27,8 @@ export async function POST(req: NextRequest) {
     if (packageError || !pkg) return NextResponse.json({ error: "Kifurushi hakipatikani." }, { status: 404 });
 
     const gateway = await getActivePaymentProvider();
-    const teentiNetwork = gateway === "teenti" ? TEENTI_NETWORK_BY_PROVIDER[provider] : undefined;
-    if (gateway === "teenti" && !teentiNetwork) {
-      return NextResponse.json({ error: "Mtandao huu haupatikani kwa malipo haya. Chagua Mpesa, Tigo, Airtel au Halopesa." }, { status: 400 });
+    if (gateway === "splashpay" && !user.email) {
+      return NextResponse.json({ error: "Akaunti yako haina barua pepe inayohitajika kwa malipo." }, { status: 400 });
     }
 
     const externalId = `INV-${Date.now().toString(36)}-${randomUUID().slice(0,8)}`.slice(0,30).toUpperCase();
@@ -40,17 +39,23 @@ export async function POST(req: NextRequest) {
     if (insertError || !payment) throw new Error("Imeshindikana kuhifadhi malipo.");
 
     try {
-      if (gateway === "teenti" && teentiNetwork) {
-        const collection = await createTeentiCollection({
+      if (gateway === "splashpay") {
+        const result = await createMobileMoneyPayment({
           reference: externalId,
           amount: pkg.price_tzs,
-          phone: toTeentiPhone(phone),
-          network: teentiNetwork,
-          description: `AVT ${pkg.name}`,
+          phone: toSplashPayPhone(phone),
+          customerName,
+          customerEmail: user.email!,
+          idempotencyKey: externalId,
         });
-        if (collection.status === "failed") {
-          throw new TeentiApiError(422, "collection_failed", collection.failure_reason || "Malipo hayakuweza kuanzishwa.");
+        if (
+          result.reference !== externalId ||
+          Number(result.amount) !== Number(pkg.price_tzs) ||
+          result.currency !== "TZS"
+        ) {
+          throw new Error("Taarifa za malipo kutoka SplashPay hazilingani na ombi hili.");
         }
+        await adminDb.from("avt_payments").update({ provider_reference: result.provider_reference }).eq("id", payment.id);
       } else {
         const collection = await createDalipayCollection({ account_number: phone, amount: pkg.price_tzs, provider, external_id: externalId, customer_name: customerName });
         await adminDb.from("avt_payments").update({ dalipay_uuid: collection.uuid, dalipay_reference: collection.reference }).eq("id", payment.id);
@@ -58,9 +63,13 @@ export async function POST(req: NextRequest) {
       await adminDb.from("avt_payments").update({ status: "processing" }).eq("id", payment.id);
       return NextResponse.json({ paymentId: payment.id, status: "processing" });
     } catch (gatewayError) {
-      const isDefinitiveFailure = gateway === "dalipay" || (gatewayError instanceof TeentiApiError && gatewayError.status < 500);
+      const isDefinitiveFailure = gateway === "dalipay" || (
+        gatewayError instanceof SplashPayApiError &&
+        gatewayError.status < 500 &&
+        gatewayError.code !== "DUPLICATE_REQUEST"
+      );
       if (!isDefinitiveFailure) {
-        // The outcome is unknown (timeout or server error). The status check confirms with Teenti by reference, so the customer is not charged twice.
+        // Unknown provider outcomes remain pollable by the same merchant reference; never retry as a new charge.
         await adminDb.from("avt_payments").update({ status: "processing" }).eq("id", payment.id);
         return NextResponse.json({ paymentId: payment.id, status: "processing" });
       }

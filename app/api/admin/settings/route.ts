@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 
-const PAYMENT_PROVIDERS = ["dalipay", "teenti"];
+const PAYMENT_PROVIDERS = ["dalipay", "splashpay"];
 
 export async function PUT(req: NextRequest) {
   const auth = await requireAdmin();
