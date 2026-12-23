@@ -1,4 +1,5 @@
 import { adminDb } from "@/lib/supabase/admin";
+import { createPaymentEmailAlias } from "@/lib/email-alias";
 
 export type AdminStudent = { id:string; full_name:string; email:string; username:string; phone:string|null; created_at:string; group:"not_active"|"15000"|"30000"|"50000"; paid_amount:number|null; package_name:string|null };
 
@@ -33,7 +34,7 @@ export async function getAdminStudents(): Promise<AdminStudent[]> {
     const pkg:any=paid?packageMap.get(paid.package_id):null;
     const amount=paid?Number(paid.amount_tzs):null;
     const group=amount===15000?"15000":amount===30000?"30000":amount===50000?"50000":"not_active";
-    const email=auth?.email||"";
+    const email=auth?.email||createPaymentEmailAlias(profile.full_name||auth?.user_metadata?.full_name||"",profile.id);
     const metadataUsername=String(auth?.user_metadata?.username||"").trim();
     const username=metadataUsername || (email.includes("@")?email.split("@")[0]:profile.full_name||"student");
     return {id:profile.id,full_name:profile.full_name||"",email,username,phone:profile.phone||payment?.phone||null,created_at:profile.created_at,group,paid_amount:amount,package_name:pkg?.name||null};

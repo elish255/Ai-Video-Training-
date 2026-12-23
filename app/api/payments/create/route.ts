@@ -5,6 +5,7 @@ import { createCollection as createDalipayCollection } from "@/lib/dalipay";
 import { SplashPayApiError, createMobileMoneyPayment, toSplashPayPhone } from "@/lib/splashpay";
 import { getActivePaymentProvider } from "@/lib/payments";
 import { randomUUID } from "crypto";
+import { createPaymentEmailAlias } from "@/lib/email-alias";
 
 export const runtime = "nodejs";
 
@@ -18,8 +19,15 @@ export async function POST(req: NextRequest) {
     const packageId = String(body.packageId || "");
     const phone = String(body.phone || "").replace(/\s+/g, "");
     const provider = String(body.provider || "");
-    const customerName = String(body.customerName || "").trim();
-    if (!packageId || !/^(?:\+?255|0)\d{9}$/.test(phone) || !["Tigo","Airtel","Halopesa","Azampesa","Mpesa"].includes(provider) || !customerName) {
+    const { data: profile, error: profileError } = await adminDb
+      .from("avt_profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+
+    const customerName = String(profile?.full_name || user.user_metadata?.full_name || body.customerName || "").trim();
+    if (!packageId || !/^(?:\+?255|0)\d{9}$/.test(phone) || !["Tigo","Airtel","Halopesa","Azampesa","Mpesa"].includes(provider) || customerName.length < 2 || customerName.length > 120) {
       return NextResponse.json({ error: "Taarifa ulizoingiza si sahihi." }, { status: 400 });
     }
 
@@ -27,10 +35,6 @@ export async function POST(req: NextRequest) {
     if (packageError || !pkg) return NextResponse.json({ error: "Kifurushi hakipatikani." }, { status: 404 });
 
     const gateway = await getActivePaymentProvider();
-    if (gateway === "splashpay" && !user.email) {
-      return NextResponse.json({ error: "Akaunti yako haina barua pepe inayohitajika kwa malipo." }, { status: 400 });
-    }
-
     const externalId = `INV-${Date.now().toString(36)}-${randomUUID().slice(0,8)}`.slice(0,30).toUpperCase();
     const { data: payment, error: insertError } = await adminDb.from("avt_payments").insert({
       user_id: user.id, package_id: pkg.id, amount_tzs: pkg.price_tzs, phone, provider,
@@ -45,7 +49,7 @@ export async function POST(req: NextRequest) {
           amount: pkg.price_tzs,
           phone: toSplashPayPhone(phone),
           customerName,
-          customerEmail: user.email!,
+          customerEmail: createPaymentEmailAlias(customerName, user.id),
           idempotencyKey: externalId,
         });
         if (

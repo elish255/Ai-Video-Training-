@@ -4,6 +4,25 @@ import { requireAdmin } from "@/lib/supabase/require-admin";
 
 const PAYMENT_PROVIDERS = ["dalipay", "splashpay"];
 
+export async function GET() {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+
+  const { data, error } = await adminDb
+    .from("avt_site_settings")
+    .select("customer_whatsapp,payment_provider")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error) {
+    return NextResponse.json({ error: "Imeshindikana kupakia mipangilio." }, { status: 500 });
+  }
+
+  return NextResponse.json(
+    { customer_whatsapp: data?.customer_whatsapp ?? "", payment_provider: data?.payment_provider ?? "dalipay" },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
+
 export async function PUT(req: NextRequest) {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;

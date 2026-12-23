@@ -2,20 +2,19 @@
 import { MessageCircle } from "lucide-react";
 
 type CustomerServiceLinkProps = {
-  whatsapp: string;
-  paymentRequired: boolean;
-  onPaymentRequired: () => void;
+  hasAccess: boolean;
+  onAccessRequired: () => void;
 };
 
-export function CustomerServiceLink({ whatsapp, paymentRequired, onPaymentRequired }: CustomerServiceLinkProps) {
-  if (!paymentRequired) {
+export function CustomerServiceLink({ hasAccess, onAccessRequired }: CustomerServiceLinkProps) {
+  if (hasAccess) {
     return (
       <a
         className="customer-float"
-        href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`}
+        href="/api/support-contact"
         target="_blank"
-        rel="noreferrer"
-        aria-label="Customer service WhatsApp"
+        rel="noopener noreferrer"
+        aria-label="Huduma kwa wateja kupitia WhatsApp"
       >
         <MessageCircle size={25} />
         <span>Huduma kwa wateja</span>
@@ -24,8 +23,9 @@ export function CustomerServiceLink({ whatsapp, paymentRequired, onPaymentRequir
   }
 
   function goToPayment() {
-    onPaymentRequired();
-    document.getElementById("malipo")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    onAccessRequired();
+    const destination = document.getElementById("malipo") ?? document.getElementById("jiunge");
+    destination?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   return (
