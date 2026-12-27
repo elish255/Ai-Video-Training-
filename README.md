@@ -56,7 +56,7 @@ Fungua `http://localhost:3000`.
 Huu ni mwanzo wa mfumo (starter), si mfumo uliothibitishwa kuwa tayari kwa production. Unahitaji kuweka credentials zako, kuthibitisha DaliPay API details, kujaribu malipo ya test, kuweka WhatsApp group links na kukamilisha admin dashboard kabla ya uzinduzi.
 
 ## Mabadiliko ya mfumo wa usajili na admin
-- Mtumiaji anafungua akaunti kwa **Majina Kamili, Namba ya Simu, Email na Password**. Namba huhifadhiwa kwenye metadata ya Supabase na `avt_profiles`; baada ya signup yenye session, mfumo hutuma SMS ya karibu kupitia SpringTech. Vifurushi vinaonekana baada ya kuingia.
+- Mtumiaji anafungua akaunti kwa **Majina Kamili, Namba ya Simu na Password**. Namba huhifadhiwa kwenye metadata ya Supabase na `avt_profiles`; usajili hautumi SMS ya karibu. Vifurushi vinaonekana baada ya kuingia.
 - Baada ya kuchagua kifurushi, mtumiaji huweka namba ya simu na kuchagua mtandao kisha kubonyeza **LIPA SASA**.
 - Majina ya jedwali yametenganishwa kwa kiambishi `avt_` (kwa mfano `avt_profiles`, `avt_packages`, `avt_payments`) ili yasigongane na tables za website nyingine ndani ya Supabase project moja.
 - Admin anaweza kuongeza/kufuta video zinazoonekana kwenye eneo la video la ukurasa wa mwanzo na kubadilisha namba ya WhatsApp ya huduma kwa wateja kwenye `/admin`.
@@ -122,22 +122,6 @@ notification; the server verifies the user and deletes that notification from
 `avt_notifications`. No database migration is required.
 
 
-## Automatic welcome SMS after registration
+## Usajili bila SMS ya karibu
 
-New registrations collect a mobile number, save it in Supabase signup metadata and `avt_profiles`, then trigger a one-time welcome SMS
-through the existing SpringTech server integration, using sender ID `SMART EARN`.
-The SMS uses the authenticated account's username (email prefix by default):
-
-"Habari [username], karibu AI Video Training. Tembelea akaunti yako chagua
-Kifurushi unachotaka na Anza Mafunzo Hapo hapo https://aivideotraining.site/"
-
-Run `supabase/signup_welcome_sms_migration.sql` in Supabase SQL Editor before
-deploying. Existing SpringTech variables are reused:
-`SPRINGTECH_API_KEY`, `SPRINGTECH_API_SECRET`, `SPRINGTECH_SENDER_ID=SMART EARN`,
-and optionally `SPRINGTECH_DELIVERY_REPORT_URL`.
-
-If Supabase email confirmation is enabled and signUp returns no session, the
-welcome SMS cannot be sent in that browser signup step; the user must verify
-their email and sign in before the authenticated welcome-SMS endpoint can run.
-For immediate SMS at registration, disable email confirmation in Supabase Auth
-or implement a trusted server-side auth hook/trigger.
+New registrations collect a mobile number and save it in Supabase signup metadata and `avt_profiles`. Registration does not send a welcome SMS. Payment notifications and other explicitly requested SMS flows are unaffected.
